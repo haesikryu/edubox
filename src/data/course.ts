@@ -1,6 +1,7 @@
 import type { ContentBlock, Course, LessonPage } from '../types'
 import { designPatternLessons } from './designPatternLessons'
 import { domainStorytellingLessons } from './domainStorytellingLessons'
+import { aiNativeSdlcLessons } from './aiNativeSdlcLessons'
 
 function buildNarration(lesson: LessonPage) {
   const scripts = [`${lesson.title} 슬라이드입니다. 화면의 핵심 내용을 차근차근 살펴보겠습니다.`]
@@ -146,5 +147,34 @@ export const originalDomainStorytellingCourse: Course = {
   }),
 }
 
+export const aiNativeSdlcCourse: Course = {
+  id: 'ai-native-sdlc',
+  title: 'AI 네이티브 SDLC 플레이북',
+  subtitle: '54개 슬라이드로 배우는 에이전틱 소프트웨어 전달 시스템',
+  description: '계획부터 유지보수까지 6단계 SDLC를 산출물, 가드레일, 검증 루프와 거버넌스로 다시 설계합니다.',
+  level: '중급',
+  duration: '약 180분',
+  lessons: aiNativeSdlcLessons.map((lesson, index) => {
+    const blockId = `ai-native-sdlc-slide-${String(index + 1).padStart(2, '0')}`
+    return {
+      id: blockId,
+      number: String(index + 1).padStart(2, '0'),
+      title: lesson.title,
+      duration: lesson.duration,
+      narration: buildNarration(lesson),
+      blocks: [
+        {
+          type: 'html' as const,
+          id: `${blockId}-complete`,
+          src: `courses/ai-native-sdlc/lecture-ai-native-sdlc.html?embed=1&slide=${index + 1}&blockId=${blockId}-complete&v=1`,
+          title: lesson.title,
+          description: '교안 안의 이전·다음 버튼이나 방향키로 내용을 모두 확인하면 다음 슬라이드가 열립니다.',
+          required: true,
+        },
+      ],
+    }
+  }),
+}
+
 // 요약형 과정은 데이터는 보존하되 강의 목록에서는 원본 HTML 교안만 노출합니다.
-export const courses: Course[] = [htmlCourse, originalDesignPatternsCourse, originalDomainStorytellingCourse]
+export const courses: Course[] = [htmlCourse, originalDesignPatternsCourse, originalDomainStorytellingCourse, aiNativeSdlcCourse]
