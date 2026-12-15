@@ -27,7 +27,6 @@ export type LessonPage = {
   number: string
   title: string
   duration: string
-  narration?: string[]
   blocks: ContentBlock[]
 }
 
@@ -38,5 +37,6 @@ export type Course = {
   description: string
   level: string
   duration: string
+  narration?: string[][]
   lessons: LessonPage[]
 }

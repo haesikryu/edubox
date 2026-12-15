@@ -2,6 +2,24 @@
 
 영상 대신 읽고, 펼쳐보고, 퀴즈로 확인하는 HTML 기반 인터랙티브 교육 플랫폼 MVP입니다.
 
+## 한국어 음성 해설
+
+개인 학습 화면 위쪽에서 **음성 해설**을 켜면 Supertonic 3 한국어 F1 음성이 재생됩니다. 모바일에서는 스피커 아이콘을 누릅니다. HTML 입문은 레슨마다 한 번, 나머지 세 교안은 원본 슬라이드 안에서 새 내용을 펼칠 때마다 해당 설명을 재생합니다. 브라우저가 자동 재생을 제한하면 재생 버튼을 누르세요.
+
+음성은 `public/narration`에 저장된 MP3입니다. 학습자는 합성 모델이나 API 키가 필요 없습니다. 대본을 수정할 때는 다음 순서로 진행합니다.
+
+1. 원본 슬라이드를 바꿨다면 `node work/extract-narration.mjs`로 단계와 화면 문구를 확인합니다. 이 명령은 Playwright의 Chromium을 사용합니다.
+2. `work/narration.json`에서 과정, 슬라이드, 단계 순서로 대본을 편집합니다. 도표와 코드 예시는 소리 내어 읽을 문장으로 정리합니다.
+3. Python 환경에 `supertonic==1.3.1`을 설치하고 FFmpeg와 Supertonic 3 모델 폴더(`onnx`, `voice_styles`)를 준비한 뒤 실행합니다.
+
+```bash
+python3 work/synthesize.py /path/to/supertonic-3
+npm test
+npm run build
+```
+
+합성기는 대본 해시로 파일명을 정해 기존 음성을 재사용하고 `src/data/narration.json`의 경로를 갱신합니다. 대본 수정 전의 파일은 자동 삭제하지 않습니다. 재생 검증은 `npm run classroom`을 실행한 상태에서 별도 터미널에서 `npm run test:narration`으로 진행합니다.
+
 ## 실시간 수업
 
 강의실을 개설하고 교안 진행, 퀴즈·투표, 질문 답변과 결과 보고서를 함께 사용할 수 있습니다. 로컬에서는 Node.js 22.12 이상에서 `npm ci`와 `npm run classroom`을 실행한 뒤 [강사 화면](http://127.0.0.1:5186/edubox/#/live/new)을 여세요. 실제 수업 연결과 권한 설정은 [EduBox Live 가이드](docs/live.md)를 따릅니다.

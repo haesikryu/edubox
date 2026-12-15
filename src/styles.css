@@ -64,3 +64,8 @@ aside { position:fixed; z-index:20; left:0; top:0; bottom:0; width:310px; backgr
 .live-link{display:flex;gap:7px;align-items:center;text-decoration:none;color:var(--forest);font-weight:700;font-size:13px}
 .live-link:before{content:"";background:#699121;border-radius:50%;width:7px;height:7px}
 @media(max-width:480px){.landing-nav:has(.live-link){padding:0 12px}.landing-nav:has(.live-link) .nav-cta{padding:9px 7px;font-size:11px}.landing-nav:has(.live-link) .logo{font-size:14px;gap:5px}.live-link{font-size:12px}}
+
+@media (max-width: 560px) {
+  .lesson-top > .narration-controls { display: flex; margin-right: 4px; gap: 4px; }
+  .narration-controls button { padding: 8px; }
+}
