@@ -15,6 +15,27 @@ await db.exec(`
    $$ insert into realtime.messages values ('broadcast',$1,$3,$4) $$;
 `)
 await db.exec(await readFile(new URL('../supabase/migrations/003_live_realtime.sql', import.meta.url), 'utf8'))
+await db.exec(
+  'alter table auth.users add column email text, add column email_confirmed_at timestamptz, add column is_anonymous boolean default false',
+)
+await db.exec(await readFile(new URL('../supabase/migrations/004_verified_hosts.sql', import.meta.url), 'utf8'))
+test('허용된 주소를 인증한 사용자만 강사로 등록하고 주소 변경 시 해제', async () => {
+  const id = randomUUID()
+  await db.query("insert into auth.users(id,email) values ($1,'teacher@example.org')", [id])
+  await db.query("insert into edu_live.host_emails values ('teacher@example.org')")
+  const enabled = () =>
+    db.transaction(async (tx) => {
+      await tx.query("select set_config('edu.user_id',$1,true)", [id])
+      await tx.exec('set local role authenticated')
+      return (await tx.query('select public.activate_live_host() as ok')).rows[0].ok
+    })
+  assert.equal(await enabled(), false)
+  await db.query('update auth.users set email_confirmed_at=now() where id=$1', [id])
+  assert.equal(await enabled(), true)
+  await db.query("update auth.users set email='other@example.org' where id=$1", [id])
+  assert.equal(await enabled(), false)
+})
+
 const sample = {
   prompt: '확인하는 사람은?',
   choices: ['고객', '직원', '모르겠음'],

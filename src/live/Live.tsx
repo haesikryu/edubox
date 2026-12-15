@@ -84,6 +84,8 @@ function NewRoom() {
     courses.find((c) => c.id === 'domain-storytelling-original') ?? courses[0],
   )
   const [lesson, setLesson] = useState(Math.min(21, course.lessons.length))
+  const [passwordMode, setPasswordMode] = useState(false)
+  const [sent, setSent] = useState(false)
   const [history, setHistory] = useState<Summary[]>([])
   const [ready, setReady] = useState(localLive)
   const [error, setError] = useState('')
@@ -91,7 +93,14 @@ function NewRoom() {
   const navigate = useNavigate()
   async function load() {
     try {
-      if (supabase && !(await supabase.auth.getSession()).data.session) return
+      if (supabase) {
+        const session = (await supabase.auth.getSession()).data.session
+        if (!session || session.user.is_anonymous) return
+        const { data, error } = await supabase.rpc('activate_live_host')
+        if (error) throw error
+        if (!data) throw Error('HOST_ONLY')
+      }
+      setError('')
       const rooms = await rpc<Summary[]>('list')
       setReady(true)
       setHistory(rooms)
@@ -193,13 +202,31 @@ function NewRoom() {
               const data = new FormData(e.currentTarget)
               setBusy(true)
               setError('')
-              const result = await supabase?.auth.signInWithPassword({
-                email: String(data.get('email')),
-                password: String(data.get('password')),
-              })
-              if (result?.error) setError('이메일과 비밀번호를 확인하세요.')
-              else await load()
-              setBusy(false)
+              setSent(false)
+              const email = String(data.get('email')).trim()
+              try {
+                if (passwordMode) {
+                  const result = await supabase?.auth.signInWithPassword({
+                    email,
+                    password: String(data.get('password')),
+                  })
+                  if (result?.error) setError('이메일과 비밀번호를 확인하세요.')
+                  else await load()
+                } else {
+                  const result = await supabase?.auth.signInWithOtp({ email })
+                  if (result?.error) {
+                    setError(
+                      result.error.status === 429
+                        ? '메일 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.'
+                        : '메일을 보낼 수 없습니다. 등록된 이메일 주소와 메일 발송 설정을 확인하세요.',
+                    )
+                  } else setSent(true)
+                }
+              } catch {
+                setError('네트워크 연결을 확인하고 다시 시도하세요.')
+              } finally {
+                setBusy(false)
+              }
             }}
           >
             <h2>강사 로그인</h2>
@@ -207,12 +234,34 @@ function NewRoom() {
               이메일
               <input required type="email" name="email" autoComplete="username" />
             </label>
-            <label>
-              비밀번호
-              <input required type="password" name="password" autoComplete="current-password" />
-            </label>
+            {passwordMode ? (
+              <label>
+                비밀번호
+                <input required type="password" name="password" autoComplete="current-password" />
+              </label>
+            ) : (
+              <p className="lv-note">
+                등록된 강사 이메일로 로그인 링크를 받으세요. 첫 접속 시 메일에서 이메일 주소를 인증해 주세요.
+              </p>
+            )}
             <button className="lv-primary" disabled={busy}>
-              로그인
+              {busy ? '확인 중…' : passwordMode ? '로그인' : '로그인 링크 받기'}
+            </button>
+            {sent && (
+              <p role="status" className="lv-callout">
+                메일의 인증 링크를 열면 강사 화면으로 이동합니다. 스팸함도 확인해 주세요.
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setPasswordMode(!passwordMode)
+                setError('')
+                setSent(false)
+              }}
+            >
+              {passwordMode ? '이메일 링크로 로그인' : '비밀번호로 로그인'}
             </button>
           </form>
         )}

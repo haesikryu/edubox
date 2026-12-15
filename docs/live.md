@@ -35,21 +35,21 @@ npm run classroom
 
 공개 서비스에는 실제 Supabase 프로젝트와 배포 설정이 필요합니다. 프로젝트 관리자 권한으로 개발 환경에서 먼저 확인합니다.
 
-1. 기존 프로젝트는 적용된 마이그레이션을 확인합니다. 새 프로젝트는 [001](../supabase/migrations/001_initial_schema.sql)부터 시작하고 [002](../supabase/migrations/002_live.sql), [003](../supabase/migrations/003_live_realtime.sql)을 순서대로 한 번씩 적용합니다. `edu_live` 스키마는 Data API에 직접 노출하지 않습니다.
-2. 강사를 Supabase Auth 이메일·비밀번호 계정으로 등록합니다. 해당 계정의 실제 UUID를 사용해 SQL 편집기에서 아래 명령을 실행합니다. 익명 사용자를 강사 목록에 넣지 않습니다.
+1. 기존 프로젝트는 적용된 마이그레이션을 확인합니다. 새 프로젝트는 [001](../supabase/migrations/001_initial_schema.sql)부터 시작하고 [002](../supabase/migrations/002_live.sql), [003](../supabase/migrations/003_live_realtime.sql), [004](../supabase/migrations/004_verified_hosts.sql)를 순서대로 한 번씩 적용합니다. `edu_live` 스키마는 Data API에 직접 노출하지 않습니다.
+2. SQL 편집기에서 강사 이메일을 소문자로 등록합니다. 주소는 공개 저장소에 올리지 마세요. 강사 로그인 화면에서 이메일 링크를 요청하고 받은 링크로 인증하면 강사 권한이 연결됩니다. 미인증 계정과 익명 계정은 등록되지 않습니다. 기존 비밀번호 로그인도 지원합니다. 기본 메일 발송은 Supabase 조직 팀원 주소로 제한되므로 외부 강사를 초대할 때는 [SMTP 설정](https://supabase.com/docs/guides/auth/auth-smtp)을 확인합니다.
 
 ```sql
-insert into edu_live.hosts(uid)
-values ('<강사 Auth 사용자 UUID>'::uuid)
+insert into edu_live.host_emails(email)
+values ('<등록할 강사 이메일>')
 on conflict do nothing;
 ```
 
-3. 교육생의 [익명 로그인](https://supabase.com/docs/guides/auth/auth-anonymous)을 활성화합니다. 기존 authenticated 정책과 같은 네트워크에서의 동시 입장 한도를 확인합니다. 새 브라우저에서 익명 로그인하면 다른 참여자로 취급됩니다. 이 모드는 본인 확인이 필요한 출석·성적 평가에 적합하지 않습니다. 봇 방지 검증을 강제할 경우 토큰 제출 UI를 추가해야 합니다.
+3. Authentication의 Site URL은 배포된 EduBox 루트로 지정합니다. GitHub Pages 기본 경로는 `https://haesikryu.github.io/edubox/`입니다. 교육생의 [익명 로그인](https://supabase.com/docs/guides/auth/auth-anonymous)을 활성화합니다. 기존 authenticated 정책과 같은 네트워크에서의 동시 입장 한도를 확인합니다. 새 브라우저에서 익명 로그인하면 다른 참여자로 취급됩니다. 이 모드는 본인 확인이 필요한 출석·성적 평가에 적합하지 않습니다. 봇 방지 검증을 강제할 경우 토큰 제출 UI를 추가해야 합니다.
 4. [Realtime 채널 권한](https://supabase.com/docs/guides/realtime/authorization)을 확인합니다. 전용 프로젝트에서 공개 채널 접근을 끄고, 기존의 포괄적인 수신·송신 정책이 남아 있지 않은지 확인합니다. 강사와 같은 회차 교육생만 비공개 알림을 받을 수 있어야 합니다.
 5. 로컬 연결은 `.env.local`에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_LIVE_ENABLED=true`를 지정합니다. 브라우저에는 공개용 키만 사용합니다. GitHub Pages는 앞의 두 값을 저장소 Actions secrets로 설정한 후 빌드합니다. 기존 워크플로에서 두 값이 모두 주어지면 실시간 수업이 활성화됩니다. 실제 기기에서는 배포 주소에서 만든 참여 링크나 QR을 사용합니다.
 6. 배포 후 강사, 교육생 2명, 비참여자 각각의 브라우저로 리허설합니다. 공유용 창은 강사와 동일한 브라우저의 별도 탭에서 열어야 합니다. 실시간 알림이 끊겨도 데이터 조회로 복구되는지 확인합니다. 기관별 수업 데이터 보관 기한, 사용 안내와 삭제 절차는 별도로 결정합니다. 이 버전에는 계정·수업 기록 자동 삭제 작업이 없습니다.
 
-`VITE_LIVE_ENABLED`는 직접 빌드할 때 false로 지정하면 실시간 메뉴를 숨깁니다. 강사 권한 제거는 DB의 `edu_live.hosts` 등록을 해제해야 합니다. 진행 중인 수업은 먼저 종료합니다. 자사 HTML 교안만 같은 출처에 배포하고, 임의의 외부 HTML을 올리지 않습니다.
+`VITE_LIVE_ENABLED`는 직접 빌드할 때 false로 지정하면 실시간 메뉴를 숨깁니다. 강사 권한을 제거하려면 DB의 `edu_live.host_emails`와 `edu_live.hosts`에서 해당 계정의 등록을 모두 해제합니다. 진행 중인 수업은 먼저 종료합니다. 자사 HTML 교안만 같은 출처에 배포하고, 임의의 외부 HTML을 올리지 않습니다.
 
 ## 구현 구조와 테스트
 
