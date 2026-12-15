@@ -23,6 +23,7 @@ try {
   }
   let saved,
     requested,
+    redirectTo,
     authorized = false
   const errors = []
   browser = await chromium.launch({ executablePath: process.env.EDUBOX_CHROMIUM })
@@ -36,6 +37,8 @@ try {
       route.fulfill({ status, json, headers: { 'access-control-allow-origin': '*' } })
     if (pathname === '/auth/v1/recover') {
       requested = req.postDataJSON().email
+      // Without redirect_to, the browser origin points to the blog, outside /edubox/.
+      redirectTo = new URL(req.url()).searchParams.get('redirect_to')
       return reply({})
     }
     if (pathname === '/auth/v1/user') {
@@ -68,11 +71,12 @@ try {
   await click('비밀번호 설정 메일 받기')
   await expect(page.getByRole('status')).toContainText('Reset Password')
   assert.equal(requested, user.email)
+  assert.equal(redirectTo, new URL('/edubox/', url).href)
 
   const { user: _, ...params } = session
   const openLink = async (hash) => {
     await page.goto('about:blank')
-    await page.goto(url + '#' + hash)
+    await page.goto(redirectTo + '#' + hash)
   }
   await openLink(new URLSearchParams({ ...params, type: 'recovery' }))
   await expect(field('confirm')).toBeVisible()

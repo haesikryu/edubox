@@ -50,7 +50,7 @@ values ('<등록할 강사 이메일>')
 on conflict do nothing;
 ```
 
-3. Authentication의 Site URL은 배포된 EduBox 루트로 지정합니다. GitHub Pages 기본 경로는 `https://haesikryu.github.io/edubox/`입니다. 교육생의 [익명 로그인](https://supabase.com/docs/guides/auth/auth-anonymous)을 활성화합니다. 기존 authenticated 정책과 같은 네트워크에서의 동시 입장 한도를 확인합니다. 새 브라우저에서 익명 로그인하면 다른 참여자로 취급됩니다. 이 모드는 본인 확인이 필요한 출석·성적 평가에 적합하지 않습니다. 봇 방지 검증을 강제할 경우 토큰 제출 UI를 추가해야 합니다.
+3. Authentication → URL Configuration에서 Site URL과 Redirect URLs에 `https://haesikryu.github.io/edubox/`를 등록합니다. 마지막 슬래시까지 포함합니다. 메일의 복귀 주소에는 해시 경로를 붙이지 않습니다. EduBox가 인증 정보를 처리한 후 비밀번호 설정 화면으로 이동합니다. 교육생의 [익명 로그인](https://supabase.com/docs/guides/auth/auth-anonymous)을 활성화합니다. 기존 authenticated 정책과 같은 네트워크에서의 동시 입장 한도를 확인합니다. 새 브라우저에서 익명 로그인하면 다른 참여자로 취급됩니다. 이 모드는 본인 확인이 필요한 출석·성적 평가에 적합하지 않습니다. 봇 방지 검증을 강제할 경우 토큰 제출 UI를 추가해야 합니다.
 4. [Realtime 채널 권한](https://supabase.com/docs/guides/realtime/authorization)을 확인합니다. 전용 프로젝트에서 공개 채널 접근을 끄고, 기존의 포괄적인 수신·송신 정책이 남아 있지 않은지 확인합니다. 강사와 같은 회차 교육생만 비공개 알림을 받을 수 있어야 합니다.
 5. 로컬 연결은 `.env.local`에 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_LIVE_ENABLED=true`를 지정합니다. 브라우저에는 공개용 키만 사용합니다. GitHub Pages는 앞의 두 값을 저장소 Actions secrets로 설정한 후 빌드합니다. 기존 워크플로에서 두 값이 모두 주어지면 실시간 수업이 활성화됩니다. 실제 기기에서는 배포 주소에서 만든 참여 링크나 QR을 사용합니다.
 6. 배포 후 강사, 교육생 2명, 비참여자 각각의 브라우저로 리허설합니다. 공유용 창은 강사와 동일한 브라우저의 별도 탭에서 열어야 합니다. 실시간 알림이 끊겨도 데이터 조회로 복구되는지 확인합니다. 기관별 수업 데이터 보관 기한, 사용 안내와 삭제 절차는 별도로 결정합니다. 이 버전에는 계정·수업 기록 자동 삭제 작업이 없습니다.

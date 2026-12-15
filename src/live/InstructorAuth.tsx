@@ -79,7 +79,10 @@ function RequestLink({ expired }: { expired: boolean }) {
     setError('')
     setBusy(true)
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email)
+      // The origin alone serves the blog. Supabase needs the deployment path
+      // and an empty fragment for its recovery credentials before HashRouter starts.
+      const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).href
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo })
       if (error)
         setError(error.status === 429 ? rateLimit : '메일을 보내지 못했습니다. 잠시 후 다시 시도하세요.')
       else setSent(true)
