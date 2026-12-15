@@ -420,3 +420,8 @@
 .lv-question h2 {
   white-space: pre-wrap;
 }
+
+.lv-password {
+  max-width: 460px;
+  margin: 6vh auto;
+}

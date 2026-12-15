@@ -2,6 +2,12 @@
 
 실시간 수업은 강사가 진행하고 교육생이 같은 시간에 참여하는 모드입니다. 강사가 없을 때도 홈의 기존 개인 학습은 독립적으로 동작합니다. 수업 입장과 정답 제출로 개인 학습 잠금이나 진도가 바뀌지 않습니다.
 
+## 강사 비밀번호 로그인
+
+1. [강사 로그인](https://haesikryu.github.io/edubox/#/live/new)에서 이메일과 비밀번호를 입력합니다. 교육생은 기존처럼 참여 링크를 사용합니다.
+2. 처음 설정하거나 비밀번호를 잊었다면 [비밀번호 설정](https://haesikryu.github.io/edubox/#/live/password)에서 등록된 강사 이메일로 설정 메일을 요청합니다. 받은 메일의 ‘Reset Password’를 누르고 표시된 이메일을 확인한 다음 새 비밀번호를 두 번 입력해 저장하세요. 링크가 만료된 경우 새로 요청합니다.
+3. 이미 로그인했다면 강의실 만들기 화면의 ‘비밀번호 설정 · 변경’에서 설정할 수 있습니다. 비밀번호와 설정 링크는 공유하지 마세요.
+
 ## 한 컴퓨터에서 5분 리허설
 
 Node.js 22.12 이상 또는 24를 사용합니다. Supabase 환경 변수가 없는 개발 서버에서만 로컬 연습실을 사용합니다.
@@ -36,7 +42,7 @@ npm run classroom
 공개 서비스에는 실제 Supabase 프로젝트와 배포 설정이 필요합니다. 프로젝트 관리자 권한으로 개발 환경에서 먼저 확인합니다.
 
 1. 기존 프로젝트는 적용된 마이그레이션을 확인합니다. 새 프로젝트는 [001](../supabase/migrations/001_initial_schema.sql)부터 시작하고 [002](../supabase/migrations/002_live.sql), [003](../supabase/migrations/003_live_realtime.sql), [004](../supabase/migrations/004_verified_hosts.sql)를 순서대로 한 번씩 적용합니다. `edu_live` 스키마는 Data API에 직접 노출하지 않습니다.
-2. SQL 편집기에서 강사 이메일을 소문자로 등록합니다. 주소는 공개 저장소에 올리지 마세요. 강사 로그인 화면에서 이메일 링크를 요청하고 받은 링크로 인증하면 강사 권한이 연결됩니다. 미인증 계정과 익명 계정은 등록되지 않습니다. 기존 비밀번호 로그인도 지원합니다. 기본 메일 발송은 Supabase 조직 팀원 주소로 제한되므로 외부 강사를 초대할 때는 [SMTP 설정](https://supabase.com/docs/guides/auth/auth-smtp)을 확인합니다.
+2. SQL 편집기에서 강사 이메일을 소문자로 등록합니다. 주소는 공개 저장소에 올리지 마세요. 신규 강사는 Supabase Auth의 Users에서 같은 이메일로 초대하고 인증을 완료한 후 비밀번호를 설정합니다. 비밀번호 설정 메일은 기존 계정 전용입니다. 미인증 계정과 익명 계정에는 강사 권한을 부여하지 않습니다. 기본 메일 발송은 Supabase 조직 팀원 주소로 제한되므로 외부 강사를 초대할 때는 [SMTP 설정](https://supabase.com/docs/guides/auth/auth-smtp)을 확인합니다.
 
 ```sql
 insert into edu_live.host_emails(email)
@@ -63,6 +69,8 @@ on conflict do nothing;
 npm run lint
 npm test
 npm run build
+# 모의 인증 서버로 비밀번호 설정과 강사 로그인 확인
+npm run test:instructor
 # npm run classroom이 별도 터미널에서 실행 중일 때
 npm run test:browser
 ```

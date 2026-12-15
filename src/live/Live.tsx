@@ -5,6 +5,7 @@ import { Logo } from '../components/Logo'
 import { courses } from '../data/course'
 import { liveEnabled, localLive, supabase } from '../lib/supabase'
 import { errorText, join, phases, rpc, type Summary, type Mode } from './api'
+import { InstructorLogin, PasswordPage } from './InstructorAuth'
 import { Classroom } from './Classroom'
 import './live.css'
 
@@ -63,7 +64,9 @@ function Entrance({ invite }: { invite?: string }) {
               />
             </label>
           )}
-          <p className="lv-note">이 브라우저에서 참여 상태를 유지합니다. 강사에게는 응답 통계가 표시됩니다.</p>
+          <p className="lv-note">
+            이 브라우저에서 참여 상태를 유지합니다. 강사에게는 응답 통계가 표시됩니다.
+          </p>
           <button className="lv-primary" disabled={busy}>
             {busy ? '입장 중…' : '수업 입장'} <ArrowRight size={17} />
           </button>
@@ -84,8 +87,6 @@ function NewRoom() {
     courses.find((c) => c.id === 'domain-storytelling-original') ?? courses[0],
   )
   const [lesson, setLesson] = useState(Math.min(21, course.lessons.length))
-  const [passwordMode, setPasswordMode] = useState(false)
-  const [sent, setSent] = useState(false)
   const [history, setHistory] = useState<Summary[]>([])
   const [ready, setReady] = useState(localLive)
   const [error, setError] = useState('')
@@ -114,7 +115,11 @@ function NewRoom() {
   async function create() {
     setBusy(true)
     try {
-      const { id } = await rpc<{ id: string }>('create', { id: crypto.randomUUID(), course: course.id, lesson })
+      const { id } = await rpc<{ id: string }>('create', {
+        id: crypto.randomUUID(),
+        course: course.id,
+        lesson,
+      })
       navigate('/live/host/' + id)
     } catch (e) {
       setError(errorText(e))
@@ -183,6 +188,11 @@ function NewRoom() {
               강의실 개설 <ArrowRight size={16} />
             </button>
             {supabase && (
+              <Link className="lv-button" to="/live/password">
+                비밀번호 설정 · 변경
+              </Link>
+            )}
+            {supabase && (
               <button
                 onClick={async () => {
                   await supabase?.auth.signOut()
@@ -195,75 +205,7 @@ function NewRoom() {
             )}
           </>
         ) : (
-          <form
-            className="lv-stack"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const data = new FormData(e.currentTarget)
-              setBusy(true)
-              setError('')
-              setSent(false)
-              const email = String(data.get('email')).trim()
-              try {
-                if (passwordMode) {
-                  const result = await supabase?.auth.signInWithPassword({
-                    email,
-                    password: String(data.get('password')),
-                  })
-                  if (result?.error) setError('이메일과 비밀번호를 확인하세요.')
-                  else await load()
-                } else {
-                  const result = await supabase?.auth.signInWithOtp({ email })
-                  if (result?.error) {
-                    setError(
-                      result.error.status === 429
-                        ? '메일 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.'
-                        : '메일을 보낼 수 없습니다. 등록된 이메일 주소와 메일 발송 설정을 확인하세요.',
-                    )
-                  } else setSent(true)
-                }
-              } catch {
-                setError('네트워크 연결을 확인하고 다시 시도하세요.')
-              } finally {
-                setBusy(false)
-              }
-            }}
-          >
-            <h2>강사 로그인</h2>
-            <label>
-              이메일
-              <input required type="email" name="email" autoComplete="username" />
-            </label>
-            {passwordMode ? (
-              <label>
-                비밀번호
-                <input required type="password" name="password" autoComplete="current-password" />
-              </label>
-            ) : (
-              <p className="lv-note">
-                등록된 강사 이메일로 로그인 링크를 받으세요. 첫 접속 시 메일에서 이메일 주소를 인증해 주세요.
-              </p>
-            )}
-            <button className="lv-primary" disabled={busy}>
-              {busy ? '확인 중…' : passwordMode ? '로그인' : '로그인 링크 받기'}
-            </button>
-            {sent && (
-              <p role="status" className="lv-callout">
-                메일의 인증 링크를 열면 강사 화면으로 이동합니다. 스팸함도 확인해 주세요.
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setPasswordMode(!passwordMode)
-                setError('')
-                setSent(false)
-              }}
-            >
-              {passwordMode ? '이메일 링크로 로그인' : '비밀번호로 로그인'}
-            </button>
-          </form>
+          <InstructorLogin onLogin={load} clearError={() => setError('')} />
         )}
         {error && <p role="alert">{error}</p>}
       </div>
@@ -306,6 +248,7 @@ export default function Live() {
         ) : (
           <Routes>
             <Route path="new" element={<NewRoom />} />
+            {supabase && <Route path="password" element={<PasswordPage />} />}
             <Route path="join/:invite" element={<JoinRoute />} />
             <Route path="host/:id" element={<RoomRoute mode="host" />} />
             <Route path="student/:id" element={<RoomRoute mode="student" />} />
