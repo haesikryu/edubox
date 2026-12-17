@@ -4,13 +4,15 @@ import { ArrowRight, BookOpen, Radio } from 'lucide-react'
 import { Logo } from '../components/Logo'
 import { courses } from '../data/course'
 import { liveEnabled, localLive, supabase } from '../lib/supabase'
-import { errorText, join, phases, rpc, type Summary, type Mode } from './api'
+import { errorText, join, phases, rpc, type Summary, type Mode, type AudioMode } from './api'
 import { InstructorLogin, PasswordPage } from './InstructorAuth'
 import { Classroom } from './Classroom'
+import { AudioChoice } from './AudioChoice'
 import './live.css'
 
 function Entrance({ invite }: { invite?: string }) {
   const navigate = useNavigate()
+  const [nickname, setNickname] = useState('')
   const [value, setValue] = useState(invite || '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -19,7 +21,7 @@ function Entrance({ invite }: { invite?: string }) {
     try {
       const token = value.trim().split('/join/').pop() || ''
       if (!/^[a-f\d-]{36}$/i.test(token)) throw Error('NOT_FOUND')
-      const { id } = await join(token)
+      const { id } = await join(token, nickname.trim())
       navigate('/live/student/' + id, { replace: true })
     } catch (e) {
       setError(errorText(e))
@@ -64,8 +66,18 @@ function Entrance({ invite }: { invite?: string }) {
               />
             </label>
           )}
+          <label>
+            표시 이름 (선택)
+            <input
+              placeholder="이름 또는 별명"
+              maxLength={24}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+            />
+          </label>
           <p className="lv-note">
-            이 브라우저에서 참여 상태를 유지합니다. 강사에게는 응답 통계가 표시됩니다.
+            비워 두면 번호가 표시됩니다. 강사는 이름, 입장 시간, 최근 접속과 퀴즈 제출 여부를 확인할 수
+            있습니다. 재입장할 때는 같은 브라우저를 사용하세요.
           </p>
           <button className="lv-primary" disabled={busy}>
             {busy ? '입장 중…' : '수업 입장'} <ArrowRight size={17} />
@@ -87,6 +99,8 @@ function NewRoom() {
     courses.find((c) => c.id === 'domain-storytelling-original') ?? courses[0],
   )
   const [lesson, setLesson] = useState(Math.min(21, course.lessons.length))
+  const [audio, setAudio] = useState<AudioMode>('direct')
+  const [relayReady, setRelayReady] = useState(false)
   const [history, setHistory] = useState<Summary[]>([])
   const [ready, setReady] = useState(localLive)
   const [error, setError] = useState('')
@@ -105,6 +119,10 @@ function NewRoom() {
       const rooms = await rpc<Summary[]>('list')
       setReady(true)
       setHistory(rooms)
+      void rpc<{ ready: boolean }>('relay_config').then(
+        (r) => setRelayReady(!!r.ready),
+        () => setRelayReady(false),
+      )
     } catch (e) {
       if (!localLive) setError(errorText(e))
     }
@@ -118,6 +136,7 @@ function NewRoom() {
       const { id } = await rpc<{ id: string }>('create', {
         id: crypto.randomUUID(),
         course: course.id,
+        audio,
         lesson,
       })
       navigate('/live/host/' + id)
@@ -184,7 +203,12 @@ function NewRoom() {
                 ))}
               </select>
             </label>
-            <button className="lv-primary" onClick={create} disabled={busy}>
+            <AudioChoice mode={audio} change={setAudio} ready={relayReady} />
+            <button
+              className="lv-primary"
+              onClick={create}
+              disabled={busy || (audio === 'livekit' && !relayReady)}
+            >
               강의실 개설 <ArrowRight size={16} />
             </button>
             {supabase && (

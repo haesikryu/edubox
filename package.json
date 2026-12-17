@@ -13,10 +13,12 @@
     "test:browser": "node tests/browser.mjs",
     "classroom": "vite --host 127.0.0.1 --port 5186 --strictPort",
     "test:instructor": "node tests/instructor.mjs",
-    "test:voice": "node tests/voice.mjs"
+    "test:voice": "node tests/voice.mjs",
+    "test:relay": "EDUBOX_LOCAL_RELAY=1 node tests/voice.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
+    "livekit-client": "^2.26.3",
     "lucide-react": "^0.468.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.1.1",

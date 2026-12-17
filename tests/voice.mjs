@@ -1,6 +1,7 @@
 import { chromium, expect } from '@playwright/test'
 import assert from 'node:assert/strict'
-const url = 'http://127.0.0.1:5186/edubox/'
+const relay = process.env.EDUBOX_LOCAL_RELAY === '1'
+const url = 'http://127.0.0.1:' + (relay ? '5187' : '5186') + '/edubox/'
 const browser = await chromium.launch({
   executablePath: process.env.EDUBOX_CHROMIUM,
   args: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
@@ -70,12 +71,26 @@ const h = await page(true),
   a = await page(false, 320),
   b = await page(false, 920)
 try {
+  const sockets = []
+  h.on('websocket', (w) => sockets.push(new URL(w.url()).port))
   await h.goto(url + '#/live/new')
+  if (relay) {
+    await h.getByLabel('음성 전송 방식').selectOption('livekit')
+    await expect(h.getByRole('status')).toContainText('4,860')
+    await h.getByLabel('월 횟수').fill('2')
+    await expect(h.getByRole('status')).toContainText('무료 한도 초과')
+    await h.getByLabel('월 횟수').fill('1')
+  }
   await click(h, '강의실 개설')
+  await expect(h.locator('.lv-banner')).toContainText(relay ? 'LiveKit' : '직접 연결')
   const invite = await h.getByLabel('참여 링크').inputValue()
   await a.goto(invite)
+  await a.getByLabel('표시 이름').fill('별빛')
   await click(a, '수업 입장')
   await expect(a.getByText('입장했습니다.', { exact: false })).toBeVisible()
+  await h.locator('.lv-roster summary').click()
+  await expect(h.locator('.lv-rows')).toContainText('별빛')
+  await expect(a.locator('.lv-roster')).toHaveCount(0)
   await click(h, '수업 시작')
   await see(h, '마이크 꺼짐')
   assert.equal(await h.evaluate(() => !!window.requestedMic), false)
@@ -109,9 +124,15 @@ try {
   await click(b, '강사 음성 듣기')
   await sound(b)
   await see(h, '2명 연결')
+  await expect(h.locator('.lv-rows tbody tr')).toHaveCount(2)
+  await h.getByRole('searchbox').fill('별빛')
+  await expect(h.locator('.lv-rows tbody tr')).toHaveCount(1)
+  await h.getByRole('searchbox').clear()
+  assert.equal(sockets.includes('7880'), relay)
   await click(h, '내용 더 보기')
   await click(h, '질문 열기')
   await expect(a.getByText('답변 제출')).toBeVisible({ timeout: 7000 })
+  await expect(h.locator('.lv-rows')).toContainText('미제출')
   await sound(a)
   await click(h, '마이크 끄기')
   await see(a, '강사 마이크 꺼짐')

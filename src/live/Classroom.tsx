@@ -8,6 +8,7 @@ import { localLive } from '../lib/supabase'
 import { phases, pulses, link, type Mode, type Room, type Pulse, type Send } from './api'
 import { useRoom } from './useRoom'
 import { Inbox } from './Inbox'
+import { Attendance } from './Attendance'
 import { VoicePanel } from './VoicePanel'
 import { InstructorScript } from './InstructorScript'
 import { Activity, Composer, Results } from './Questions'
@@ -158,7 +159,9 @@ function Lesson({ room, mode, send, busy }: PanelProps) {
         </div>
       )}
       {mode === 'student' && html && (
-        <span className="lv-note">{browse ? '개인 탐색' : '교안 단계 ' + (step + 1) + ' / ' + (max + 1)}</span>
+        <span className="lv-note">
+          {browse ? '개인 탐색' : '교안 단계 ' + (step + 1) + ' / ' + (max + 1)}
+        </span>
       )}
       {mode !== 'present' && (
         <div className="lv-row">
@@ -220,12 +223,17 @@ export function Classroom({ id, mode }: { id: string; mode: Mode }) {
         <div>
           <div className="lv-caption">
             <Radio size={16} />
-            {{ host: '강사 콘솔', present: '공유용 화면', student: '교육생 화면' }[mode]} · {phases[room.phase]}
+            {{ host: '강사 콘솔', present: '공유용 화면', student: '교육생 화면' }[mode]} ·{' '}
+            {phases[room.phase]}
           </div>
           <h1>{course.title.split(' ·')[0]}</h1>
         </div>
         <div className="lv-row">
-          {host && <strong>{room.signals?.total}명 입장</strong>}
+          {host && (
+            <strong>
+              {room.audio === 'livekit' ? 'LiveKit' : '직접 연결'} · {room.signals?.total}명 입장
+            </strong>
+          )}
           {host && room.phase !== 'ended' && (
             <>
               <a className="lv-button" href={link('present/' + id)} target="_blank" rel="noreferrer">
@@ -246,8 +254,9 @@ export function Classroom({ id, mode }: { id: string; mode: Mode }) {
           )}
         </div>
       </div>
+      {host && <Attendance room={room} />}
       {mode !== 'present' && room.phase !== 'lobby' && room.phase !== 'ended' && (
-        <VoicePanel id={id} host={host} />
+        <VoicePanel id={id} host={host} relay={room.audio === 'livekit'} stream={room.stream} />
       )}
       {(offline || error) && (
         <div role="alert" className="lv-row">

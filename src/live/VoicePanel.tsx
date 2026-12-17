@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, Volume2, VolumeX } from 'lucide-react'
 import { broadcast, listen } from './voice'
+import { listenRelay } from './relay'
 
-function Microphone({ id }: { id: string }) {
+type VoiceProps = { id: string; relay: boolean; stream?: string | null }
+
+function Microphone({ id, relay }: VoiceProps) {
   const stop = useRef<(() => void) | undefined>(undefined)
   const [on, setOn] = useState(false)
   const [status, setStatus] = useState('마이크 꺼짐')
@@ -27,12 +30,17 @@ function Microphone({ id }: { id: string }) {
     setOn(true)
     setError('')
     setStatus('마이크 연결 중…')
-    stop.current = broadcast(id, setStatus, (reason) => {
-      stop.current = undefined
-      setError(reason)
-      setStatus('마이크 꺼짐')
-      setOn(false)
-    })
+    stop.current = broadcast(
+      id,
+      setStatus,
+      (reason) => {
+        stop.current = undefined
+        setError(reason)
+        setStatus('마이크 꺼짐')
+        setOn(false)
+      },
+      relay,
+    )
   }
   return (
     <section className="lv-voice" aria-label="강사 마이크">
@@ -53,7 +61,7 @@ function Microphone({ id }: { id: string }) {
   )
 }
 
-function Speaker({ id }: { id: string }) {
+function Speaker({ id, relay, stream }: VoiceProps) {
   const audio = useRef<HTMLAudioElement>(null)
   const [muted, setMuted] = useState(false)
   const [blocked, setBlocked] = useState(false)
@@ -62,15 +70,13 @@ function Speaker({ id }: { id: string }) {
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    const stop = listen(
-      id,
-      audio.current!,
-      (message, failed) => {
-        setStatus(message)
-        setError(!!failed)
-      },
-      setBlocked,
-    )
+    const update = (message: string, failed?: boolean) => {
+      setStatus(message)
+      setError(!!failed)
+    }
+    const stop = relay
+      ? listenRelay(id, stream, audio.current!, update, setBlocked)
+      : listen(id, audio.current!, update, setBlocked)
     function resume() {
       setAttempt((v) => v + 1)
     }
@@ -83,7 +89,7 @@ function Speaker({ id }: { id: string }) {
       window.removeEventListener('online', resume)
       stop()
     }
-  }, [id, attempt])
+  }, [id, relay, stream, attempt])
   function toggle() {
     const player = audio.current!
     if (!blocked && !muted) {
@@ -130,6 +136,6 @@ function Speaker({ id }: { id: string }) {
   )
 }
 
-export function VoicePanel({ id, host }: { id: string; host: boolean }) {
-  return host ? <Microphone id={id} /> : <Speaker id={id} />
+export function VoicePanel({ host, ...props }: VoiceProps & { host: boolean }) {
+  return host ? <Microphone {...props} /> : <Speaker {...props} />
 }

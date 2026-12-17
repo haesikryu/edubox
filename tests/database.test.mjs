@@ -196,3 +196,86 @@ test('수업 음성은 개설 강사와 해당 수업의 교육생끼리만 연�
   assert.equal((await db.query('select * from edu_live.calls where room=$1',[id])).rows.length,0)
   assert.equal((await db.query('select * from edu_live.speakers where room=$1',[id])).rows.length,0)
 })
+
+test('강사 전용 명단, 이름과 접속 갱신, 문항 제출 및 참관 상태', async () => {
+  const {
+    host,
+    student,
+    people: [a, b],
+    invite,
+    id,
+  } = await setup()
+  await call(a, 'join', { invite, nickname: '  하늘  ' })
+  await call(randomUUID(), 'join', { invite, nickname: '바다' })
+  await assert.rejects(call(b, 'join', { invite, nickname: '가'.repeat(25) }), /NICKNAME/)
+  await student(a, 'answer', { n: 1, choice: 0 })
+  await db.query("update edu_live.members set last_seen=now()-interval '50 seconds' where uid=$1", [b])
+  const { attendees, audio } = await host()
+  assert.equal(audio, 'direct')
+  assert.equal(attendees.length, 3)
+  const named = attendees.find((m) => m.name === '하늘')
+  assert.equal(named.response, 'sent')
+  assert(!('choice' in named || 'uid' in named))
+  assert.equal(attendees.find((m) => m.name === '바다').response, 'observer')
+  assert.equal(attendees.filter((m) => !m.online).length, 1)
+  for (const view of [await student(b), await host('view', { mode: 'present' })]) {
+    assert(!('attendees' in view))
+    assert(!JSON.stringify(view).includes('하늘'))
+  }
+  assert((await host()).attendees.every((m) => m.online))
+  await assert.rejects(call(a, 'relay_token', { id, stream: randomUUID() }), /FORBIDDEN/)
+  const { rows } = await db.query(
+    "select has_function_privilege('authenticated','edu_live.live_api(text,jsonb)','execute') as bypass,has_function_privilege('anon','public.live_api(text,jsonb)','execute') as guest",
+  )
+  assert.deepEqual(rows, [{ bypass: false, guest: false }])
+})
+
+test('LiveKit 80명 제한, 재입장, 역할별 토큰 및 종료 후 차단', async () => {
+  const id = randomUUID(),
+    teacher = randomUUID(),
+    stream = randomUUID()
+  const create = { id, course: 'html-foundations', lesson: 1, audio: 'livekit' }
+  assert.deepEqual(await call(teacher, 'create', { ...create, audio: 'direct', id: teacher }), {
+    id: teacher,
+  })
+  await db.exec('delete from vault.decrypted_secrets')
+  assert.deepEqual(await call(teacher, 'relay_config'), { ready: false })
+  await assert.rejects(call(teacher, 'create', create), /RELAY_CONFIG/)
+  await db.exec(
+    "insert into vault.decrypted_secrets values ('edubox_livekit_url','wss://example.invalid'),('edubox_livekit_key','test'),('edubox_livekit_secret','test-value')",
+  )
+  await call(teacher, 'create', create)
+  await call(teacher, 'create', { ...create, audio: 'direct' })
+  const host = (op = 'view', args = {}) => call(teacher, op, { id, mode: 'host', ...args })
+  const { invite, audio } = await host()
+  assert.equal(audio, 'livekit')
+  const students = Array.from({ length: 80 }, () => randomUUID())
+  await Promise.all(students.map((uid) => call(uid, 'join', { invite })))
+  await assert.rejects(call(randomUUID(), 'join', { invite }), /ROOM_FULL/)
+  await call(students[0], 'join', { invite })
+  assert.equal((await host()).attendees.length, 80)
+  const token = async (uid) => {
+    const { token } = await call(uid, 'relay_token', { id, stream, mode: 'host' })
+    return JSON.parse(Buffer.from(token.split('.')[1], 'base64url'))
+  }
+  await assert.rejects(token(teacher), /FORBIDDEN/)
+  await host('start', { version: 0 })
+  await host('voice.start', { stream })
+  await assert.rejects(token(randomUUID()), /FORBIDDEN/)
+  const t = await token(teacher)
+  assert(t.video.canPublish && !t.video.canSubscribe && !t.video.canPublishData)
+  assert.deepEqual(t.video.canPublishSources, ['microphone'])
+  assert.equal(t.exp - t.iat, 90)
+  const learner = await token(students[0])
+  assert(!learner.video.canPublish && learner.video.canSubscribe && !learner.video.canPublishData)
+  assert.equal(learner.video.room, t.video.room)
+  assert.equal((await call(students[0], 'view', { id, mode: 'student' })).stream, stream)
+  await host('voice.stop', { stream })
+  await assert.rejects(token(students[0]), /FORBIDDEN/)
+  await host('voice.start', { stream })
+  await host('end', { version: 1 })
+  await assert.rejects(token(teacher), /FORBIDDEN/)
+  assert((await host()).attendees.every((a) => !a.online))
+  const direct = await setup(81)
+  assert.equal((await direct.host()).attendees.length, 81)
+})

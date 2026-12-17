@@ -1,4 +1,5 @@
 import { localLive } from '../lib/supabase'
+import { relaySession } from './relay'
 import { rpc } from './api'
 
 type Offer = { seat: number; call: string; sdp: string }
@@ -34,7 +35,8 @@ async function describe(pc: RTCPeerConnection, description: RTCSessionDescriptio
   return pc.localDescription?.sdp
 }
 
-export function broadcast(id: string, update: Update, failed: (reason: string) => void) {
+export function broadcast(id: string, update: Update, failed: (reason: string) => void, relay = false) {
+  let stopRelay: (() => void) | undefined
   const stream = crypto.randomUUID()
   const peers = new Map<number, { call: string; pc: RTCPeerConnection }>()
   let media: MediaStream | undefined
@@ -53,6 +55,7 @@ export function broadcast(id: string, update: Update, failed: (reason: string) =
     clearTimeout(timer)
     clearTimeout(lease)
     media?.getTracks().forEach((t) => t.stop())
+    stopRelay?.()
     peers.forEach(({ pc }) => pc.close())
     peers.clear()
     if (started) void signal(id, 'stop', { stream }).catch(() => {})
@@ -104,8 +107,8 @@ export function broadcast(id: string, update: Update, failed: (reason: string) =
       if (stopped) return
       clearTimeout(lease)
       lease = window.setTimeout(() => fail('수업 연결이 끊겨 마이크를 껐습니다.'), 14000)
-      for (const offer of calls ?? []) void answer(offer)
-      timer = window.setTimeout(beat, 950)
+      if (!relay) for (const offer of calls ?? []) void answer(offer)
+      timer = window.setTimeout(beat, relay ? 3000 : 950)
     } catch {
       fail('송출 연결이 끊겼습니다. 강사 창과 네트워크를 확인하고 다시 켜세요.')
     }
@@ -138,7 +141,8 @@ export function broadcast(id: string, update: Update, failed: (reason: string) =
         return
       }
       started = true
-      count()
+      if (relay) stopRelay = relaySession(id, stream, { track, failed: fail }, update)
+      else count()
       void beat()
     } catch {
       fail('음성 송출을 시작할 수 없습니다. 연결과 수업 권한을 확인하세요.')

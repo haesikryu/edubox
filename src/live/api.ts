@@ -30,7 +30,17 @@ export type Summary = {
   phase: keyof typeof phases
   created_at: string
 }
+export type AudioMode = 'direct' | 'livekit'
 export type Room = Omit<Summary, 'created_at'> & {
+  audio: AudioMode
+  stream?: string | null
+  attendees?: {
+    name: string | null
+    joined: string | null
+    seen: string | null
+    online: boolean
+    response: 'waiting' | 'sent' | 'observer' | null
+  }[]
   version: number
   step: number
   now: string
@@ -51,6 +61,11 @@ export type Room = Omit<Summary, 'created_at'> & {
 export type Send = (operation: string, args?: Record<string, unknown>) => Promise<boolean>
 
 const messages: Record<string, string> = {
+  ROOM_FULL:
+    'LiveKit 수업 정원 80명이 모두 찼습니다. 기존 참여자는 입장했던 브라우저에서 다시 연결해 주세요.',
+  NICKNAME: '표시 이름은 24자 이내로 입력하세요.',
+  RELAY_CONFIG: 'LiveKit 설정이 필요합니다. 직접 연결로 개설할 수 있습니다.',
+  RATE_LIMIT: '같은 네트워크에서 신규 입장 요청이 많습니다. 잠시 후 다시 시도하거나 강사에게 알려 주세요.',
   WAIT_REPLY: '답변을 기다리는 질문이 3개입니다. 강사의 답변 후 다시 질문해 주세요.',
   SIGN_IN: '로그인이 필요합니다.',
   HOST_ONLY: '등록된 강사 계정으로 로그인하세요.',
@@ -94,10 +109,11 @@ export async function rpc<T>(op: string, args: Record<string, unknown> = {}): Pr
   return result
 }
 
-export async function join(invite: string) {
+export async function join(invite: string, nickname: string) {
   if (supabase && !(await supabase.auth.getSession()).data.session) {
     const { error } = await supabase.auth.signInAnonymously()
+    if (error?.status === 429) throw Error('RATE_LIMIT')
     if (error) throw error
   }
-  return rpc<{ id: string }>('join', { invite })
+  return rpc<{ id: string }>('join', { invite, nickname })
 }
