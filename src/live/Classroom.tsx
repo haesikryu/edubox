@@ -8,6 +8,8 @@ import { localLive } from '../lib/supabase'
 import { phases, pulses, link, type Mode, type Room, type Pulse, type Send } from './api'
 import { useRoom } from './useRoom'
 import { Inbox } from './Inbox'
+import { VoicePanel } from './VoicePanel'
+import { InstructorScript } from './InstructorScript'
 import { Activity, Composer, Results } from './Questions'
 
 function Invite({ invite }: { invite: string }) {
@@ -244,6 +246,9 @@ export function Classroom({ id, mode }: { id: string; mode: Mode }) {
           )}
         </div>
       </div>
+      {mode !== 'present' && room.phase !== 'lobby' && room.phase !== 'ended' && (
+        <VoicePanel id={id} host={host} />
+      )}
       {(offline || error) && (
         <div role="alert" className="lv-row">
           {offline || error}
@@ -281,10 +286,10 @@ export function Classroom({ id, mode }: { id: string; mode: Mode }) {
           {host && <Invite invite={room.invite!} />}
         </div>
       ) : (
-        <div className={host ? 'lv-columns' : 'lv-stack'}>
+        <div className={host ? 'lv-columns lv-workspace' : 'lv-stack'}>
           <div className="lv-stack">
             {room.question && <Activity key={room.question.n} {...props} />}
-            <div hidden={!!room.question}>
+            <div className="lv-lesson" hidden={!!room.question}>
               <Lesson {...props} />
             </div>
             {(!host || !room.question) && <Signals {...props} />}
@@ -292,6 +297,9 @@ export function Classroom({ id, mode }: { id: string; mode: Mode }) {
           </div>
           {host && (
             <div className="lv-stack">
+              <div className="lv-notes" hidden={!!room.question}>
+                <InstructorScript room={room} />
+              </div>
               <div hidden={!!room.question}>
                 <Composer key={room.lesson} {...props} />
               </div>

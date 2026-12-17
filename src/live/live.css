@@ -335,6 +335,56 @@
   height: 100%;
   aspect-ratio: auto;
 }
+.lv-script {
+  display: grid;
+  gap: 16px;
+  background: #f4f8ea;
+  border-color: #cfdbb9;
+  color: var(--forest);
+}
+.lv-script h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+}
+.lv-script button {
+  padding: 6px 12px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.lv-script p {
+  font-size: 18px;
+  line-height: 1.75;
+  letter-spacing: -0.02em;
+}
+.lv-script .lv-caption {
+  margin-bottom: 6px;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+.lv-script details {
+  border-top: 1px solid #cfdbb9;
+  color: var(--dim);
+}
+.lv-script summary {
+  justify-content: space-between;
+  background: transparent;
+  border: 0;
+  padding: 10px 0 0;
+}
+.lv-script details[open] svg {
+  transform: rotate(180deg);
+}
+.lv-script details p {
+  font-size: 16px;
+}
+.lv-script-large p {
+  font-size: 23px;
+}
+.lv-script-large details p {
+  font-size: 20px;
+}
 .lv-native {
   overflow: auto;
 }
@@ -356,6 +406,16 @@
   margin-bottom: 10px;
 }
 @media (max-width: 840px) {
+  /* Keep notes immediately below the slide, ahead of feedback and quiz controls. */
+  .lv-workspace > .lv-stack {
+    display: contents;
+  }
+  .lv-workspace .lv-lesson {
+    order: -2;
+  }
+  .lv-workspace .lv-notes {
+    order: -1;
+  }
   .lv-columns,
   .lv-split {
     grid-template-columns: minmax(0, 1fr);
@@ -424,4 +484,42 @@
 .lv-password {
   max-width: 460px;
   margin: 6vh auto;
+}
+
+.lv-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 13px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.lv-voice > div {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.lv-voice strong {
+  font-size: 14px;
+}
+.lv .lv-voice button[aria-pressed="true"] {
+  background: #a73123;
+  border-color: #a73123;
+}
+.lv .lv-voice label {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.lv .lv-voice input[type="range"] {
+  width: 120px;
+  padding: 0;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+.lv-voice label span {
+  width: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

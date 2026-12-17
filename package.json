@@ -12,7 +12,8 @@
     "test:narration": "node tests/narration.mjs",
     "test:browser": "node tests/browser.mjs",
     "classroom": "vite --host 127.0.0.1 --port 5186 --strictPort",
-    "test:instructor": "node tests/instructor.mjs"
+    "test:instructor": "node tests/instructor.mjs",
+    "test:voice": "node tests/voice.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

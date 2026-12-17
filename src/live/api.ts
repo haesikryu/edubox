@@ -83,7 +83,10 @@ export async function rpc<T>(op: string, args: Record<string, unknown> = {}): Pr
     result = await response.json()
   } else {
     if (!supabase) throw Error('CONNECTION')
-    const { data, error } = await supabase.rpc('live_api', { op, args }).abortSignal(AbortSignal.timeout(12000))
+    const voice = op.startsWith('voice.')
+    const { data, error } = await supabase
+      .rpc(voice ? 'live_voice' : 'live_api', { op: voice ? op.slice(6) : op, args })
+      .abortSignal(AbortSignal.timeout(voice ? 6000 : 12000))
     if (error) throw Error(error.message)
     result = data
   }

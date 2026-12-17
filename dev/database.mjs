@@ -12,6 +12,7 @@ export async function openDatabase() {
       $$ select current_setting('edu.user_id')::uuid $$;
   `)
   await db.exec(await readFile(new URL('../supabase/migrations/002_live.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/005_live_voice.sql', import.meta.url), 'utf8'))
   return {
     db,
     async call(uid, op, args = {}) {
@@ -22,8 +23,9 @@ export async function openDatabase() {
           await tx.query('insert into edu_live.hosts values ($1) on conflict do nothing', [uid])
         }
         await tx.exec('set local role authenticated')
-        const result = await tx.query('select public.live_api($1,$2::jsonb) as result', [
-          op,
+        const voice = op.startsWith('voice.')
+        const result = await tx.query(`select public.${voice ? 'live_voice' : 'live_api'}($1,$2::jsonb) as result`, [
+          voice ? op.slice(6) : op,
           JSON.stringify(args),
         ])
         return result.rows[0].result
