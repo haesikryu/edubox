@@ -10,7 +10,8 @@ const time = (stamp: string | null) =>
 export function Attendance({ room }: { room: Room }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
-  const list = room.attendees ?? []
+  if (!room.attendees) return <p className="lv-note">참석자 상세 정보는 서버 업데이트 후 표시됩니다.</p>
+  const list = room.attendees
   const ended = room.phase === 'ended'
   const active = list.filter((a) => a.online).length
   const status = ended || (filter === 'waiting' && !room.question) ? 'all' : filter
